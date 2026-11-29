@@ -806,24 +806,37 @@ header h1 {
   flex-direction: column;
 }
 
+/* Always an exact square, whatever shape the photo is. The picture is laid
+   over the box and scaled-and-cropped to fill it: left in normal flow, a tall
+   photo would push the box taller than its width and make that card bigger
+   than the others. */
 .card-photo {
   display: block;
+  position: relative;
+  overflow: hidden;
   width: 100%;
   aspect-ratio: 1 / 1;
   background: var(--bg);
 }
 
 .card-thumb {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
 }
 
+/* No photo yet: the square holds the "assign a photo" picker. If there are
+   more thumbnails than fit, they scroll inside the square instead of
+   stretching the card. */
 .card-photo.no-photo {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
   color: var(--muted);
   font-size: 0.75rem;
   text-align: center;
@@ -836,14 +849,25 @@ header h1 {
   gap: 4px;
 }
 
+/* The name always takes the same room (three lines on phones, two on wide
+   screens), so a short name doesn't make its card shorter than the rest. A
+   longer name is cut with an ellipsis; the full text is in the payment list
+   below and in the tooltip. */
 .card-item {
   font-size: 0.78rem;
   line-height: 1.2;
+  min-height: calc(2 * 1.2em);
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .card-item {
+    min-height: calc(3 * 1.2em);
+  }
 }
 
 .card-footer {
@@ -970,6 +994,12 @@ header h1 {
   color: var(--text);
   cursor: pointer;
   white-space: nowrap;
+}
+
+/* Auto margins centre the picker when it fits and let it start at the top
+   (so nothing is cut off above) when it has to scroll. */
+.card-photo.no-photo .assign-photo-picker {
+  margin-block: auto;
 }
 
 .assign-photo-picker {

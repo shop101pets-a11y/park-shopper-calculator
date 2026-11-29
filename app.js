@@ -1223,7 +1223,7 @@ function requestCardHtml(req) {
       ${isInternationalRequest(req) ? '<span class="intl-card-flag" title="International">INTL</span>' : ''}
       ${photoBlock}
       <div class="card-body">
-        <div class="card-item">${details}</div>
+        <div class="card-item" title="${escapeHtml(req.item)}">${details}</div>
         <div class="card-footer">
           <select data-field="status" aria-label="Status for ${escapeHtml(req.item)}">${statusOptionsHtml(req)}</select>
           ${priceInputHtml(req)}
