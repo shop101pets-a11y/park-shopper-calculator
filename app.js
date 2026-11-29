@@ -586,6 +586,50 @@ function renderFinances() {
 const trackingTableBody = document.getElementById('tracking-table-body');
 const trackingEmptyState = document.getElementById('tracking-empty-state');
 const finishPackingBtn = document.getElementById('finish-packing-btn');
+const trackingSearchInput = document.getElementById('tracking-search');
+let trackingSearch = '';
+
+// Matches the customer, their phone/Instagram, the items, the carrier and the
+// tracking number. A phone number is compared by digits only (customers type
+// theirs every which way), and so is a tracking number with spaces in it.
+function matchesTrackingSearch(order, query) {
+  if (!query) return true;
+
+  const entries = trackingEntries(order);
+  const text = [
+    order.customer, order.contactPhone, order.contactInstagram,
+    order.items.join(' '), order.trackingNumber,
+    ...entries.map((e) => e.carrier),
+  ].filter(Boolean).some((value) => String(value).toLowerCase().includes(query));
+  if (text) return true;
+
+  const looksLikeNumber = /^[\d\s().+-]+$/.test(query);
+  const queryDigits = query.replace(/\D/g, '');
+  if (!looksLikeNumber || queryDigits.length < 3) return false;
+  return [order.contactPhone, order.trackingNumber]
+    .filter(Boolean)
+    .some((value) => String(value).replace(/\D/g, '').includes(queryDigits));
+}
+
+// Hides the rows that don't match rather than rebuilding the table, so ticked
+// "Packed" boxes and a half-typed tracking number survive while searching.
+function applyTrackingSearch() {
+  const rows = [...trackingTableBody.querySelectorAll('tr')];
+  let shown = 0;
+  rows.forEach((tr) => {
+    const match = matchesTrackingSearch(tr._order, trackingSearch);
+    tr.style.display = match ? '' : 'none';
+    if (match) shown += 1;
+  });
+  if (!rows.length) return;
+  trackingEmptyState.textContent = 'No orders match that search.';
+  trackingEmptyState.style.display = shown ? 'none' : 'block';
+}
+
+trackingSearchInput.addEventListener('input', () => {
+  trackingSearch = trackingSearchInput.value.trim().toLowerCase();
+  applyTrackingSearch();
+});
 
 trackingTableBody.addEventListener('click', async (e) => {
   const btn = e.target.closest('.btn-copy-tracking');
@@ -606,7 +650,9 @@ trackingTableBody.addEventListener('change', (e) => {
 });
 
 finishPackingBtn.addEventListener('click', async () => {
-  const checkedRows = [...trackingTableBody.querySelectorAll('.packed-checkbox:checked')];
+  // Only orders you can see: a ticked order hidden by the search stays untouched.
+  const checkedRows = [...trackingTableBody.querySelectorAll('.packed-checkbox:checked')]
+    .filter((cb) => cb.closest('tr').style.display !== 'none');
   if (!checkedRows.length) return;
 
   if (!confirm(`Finish packing ${checkedRows.length} order${checkedRows.length > 1 ? 's' : ''}? They'll be removed from this list (Finances keeps all their data), and any matching Shopping List items will be deleted.`)) {
@@ -670,6 +716,7 @@ function renderTracking(orders) {
     updateTrackingRow(tr);
     trackingTableBody.appendChild(tr);
   });
+  applyTrackingSearch();
 }
 
 // --- Carrier + tracking link ---

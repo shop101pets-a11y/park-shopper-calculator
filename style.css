@@ -1266,6 +1266,7 @@ header h1 {
   #shopping-tag-filter,
   #shopping-status-filter,
   #shopping-assignee-filter,
+  .list-search,
   .no-photo-filter-label {
     min-height: 44px;
   }
@@ -1654,6 +1655,16 @@ header h1 {
   margin: 0 0 2px;
   color: var(--accent);
   line-height: 1.15;
+}
+
+.list-search {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  font-size: 0.9rem;
 }
 
 .summary-hint {
