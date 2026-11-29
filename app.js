@@ -1343,6 +1343,7 @@ function updateMessageButtons() {
     const hint = panel.querySelector('.message-hint');
     hint.textContent = reason || '';
     hint.style.display = ready ? 'none' : '';
+    panel.querySelector('.payment-toggle-summary').textContent = paymentSummary(customer);
   });
 }
 
@@ -1407,9 +1408,15 @@ function customerPaymentPanelHtml(customer, reqs, idx) {
     </label>
   `;
 
+  const open = Boolean(state.open);
   return `
-    <div class="shopping-group-payment" data-customer="${escapeHtml(customer)}">
-      <h3 class="payment-panel-title">Payment link</h3>
+    <div class="shopping-group-payment${open ? ' open' : ''}" data-customer="${escapeHtml(customer)}">
+      <button type="button" class="payment-toggle" aria-expanded="${open}">
+        <span class="payment-toggle-title">Payment link</span>
+        <span class="payment-toggle-summary">${escapeHtml(paymentSummary(customer))}</span>
+        <span class="payment-toggle-chevron" aria-hidden="true"></span>
+      </button>
+      <div class="payment-body"${open ? '' : ' hidden'}>
       <div class="link-item-list">${itemRows}</div>
       ${intl.isInternational ? `<p class="intl-notice">International shipping${intl.places.length ? ` to ${escapeHtml(intl.places.join(', '))}` : ''} - enter your own shipping price (Custom), or Already charged if it's covered.</p>` : ''}
       <div class="weight-options weight-options-compact">
@@ -1434,8 +1441,28 @@ function customerPaymentPanelHtml(customer, reqs, idx) {
           <button type="button" class="btn-copy copy-generated-link-btn">Copy link</button>
         </div>
       ` : ''}
+      </div>
     </div>
   `;
+}
+
+// The one line a collapsed payment panel shows, so the list can be scanned
+// without opening anything: what would be billed, or what's holding it up.
+function paymentSummary(customer) {
+  const state = customerLinkState[customer];
+  const reqs = shoppingRequests.filter((r) => r.customer === customer);
+  if (state.generating) return 'Creating link...';
+  const selected = reqs.filter((r) => state.selected.has(r.id));
+  const parts = [];
+  if (state.linkUrl && state.linkSignature === linkSignature(customer)) parts.push('Link ready');
+  if (selected.length) {
+    const total = selected.reduce((sum, r) => sum + (r.price || 0) * (state.quantities.get(r.id) ?? r.quantity), 0);
+    parts.push(`${selected.length} item${selected.length > 1 ? 's' : ''} · $${total.toFixed(2)}`);
+  } else {
+    const missing = reqs.filter((r) => r.price === null || r.price === undefined).length;
+    parts.push(missing ? `${missing} need${missing > 1 ? '' : 's'} a price` : 'None selected');
+  }
+  return parts.join(' · ');
 }
 
 // Search matches the item and its hidden tags, plus whoever asked for it:
@@ -1759,6 +1786,19 @@ shoppingListContent.addEventListener('click', async (e) => {
       copyGeneratedBtn.textContent = 'Copied!';
       setTimeout(() => { copyGeneratedBtn.textContent = 'Copy link'; }, 1500);
     }
+    return;
+  }
+
+  // Opens/closes a customer's payment panel. The open state lives with the
+  // customer's other panel state so a background refresh doesn't snap it shut.
+  const paymentToggle = e.target.closest('.payment-toggle');
+  if (paymentToggle) {
+    const panel = paymentToggle.closest('.shopping-group-payment');
+    const state = customerLinkState[panel.dataset.customer];
+    state.open = !state.open;
+    panel.classList.toggle('open', state.open);
+    paymentToggle.setAttribute('aria-expanded', String(state.open));
+    panel.querySelector('.payment-body').hidden = !state.open;
     return;
   }
 

@@ -1496,3 +1496,97 @@ header h1 {
     max-width: none;
   }
 }
+
+/* ===== Collapsible payment panel =====
+   Closed, a customer's payment link is one line that says what would be
+   billed; the item cards stay the main thing on screen. */
+.shopping-group-payment {
+  padding-top: 0;
+}
+
+.payment-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.payment-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.payment-toggle-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.payment-toggle-summary {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.payment-toggle-chevron::after {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin-bottom: 3px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease-out;
+}
+
+.shopping-group-payment.open .payment-toggle-chevron::after {
+  margin-bottom: -3px;
+  transform: rotate(-135deg);
+}
+
+.payment-body {
+  padding-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payment-toggle-chevron::after {
+    transition: none;
+  }
+}
+
+/* Phones: the sync buttons become one compact row - their title and the long
+   explanation are what pushed the list itself half a screen down. */
+@media (max-width: 600px) {
+  #shopping-list-view > .import-section {
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+
+  #shopping-list-view > .import-section h2,
+  #shopping-list-view > .import-section .import-hint {
+    display: none;
+  }
+
+  #shopping-list-view > .import-section .import-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  #shopping-list-view > .import-section .import-controls .btn-add {
+    padding: 8px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
