@@ -1656,8 +1656,10 @@ header h1 {
   line-height: 1.15;
 }
 
-.brand-text .subtitle {
-  margin: 0;
+.summary-hint {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 /* The parts of the page the browser draws by default, themed to match. */
