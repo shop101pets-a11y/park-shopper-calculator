@@ -4,13 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Park Shopper Calculator</title>
+<meta name="theme-color" content="#f0ece3">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
-    <header>
-      <h1>Park Shopper</h1>
-      <p class="subtitle">Tax (6.5%) + shopper fee, calculated automatically</p>
+    <header class="brand-header">
+      <img class="brand-logo" src="logo.png" width="56" height="56" alt="Orlando Park Shopper logo">
+      <div class="brand-text">
+        <h1>Park Shopper</h1>
+        <p class="subtitle">Tax (6.5%) + shopper fee, calculated automatically</p>
+      </div>
     </header>
 
     <nav class="tabs" role="tablist">
@@ -24,7 +29,7 @@
       <form id="item-form" class="item-form">
         <div class="field">
           <label for="item-name">Item</label>
-          <input type="text" id="item-name" placeholder="e.g. tshirt" required>
+          <input type="text" id="item-name" placeholder="e.g. tshirt" aria-label="Item" required>
         </div>
         <div class="field">
           <label for="item-price">Retail price ($)</label>
@@ -67,7 +72,7 @@
           </label>
           <label class="weight-option">
             <input type="radio" name="package-weight" value="custom">
-            <span>Custom <em><input type="number" id="custom-shipping-input" class="custom-shipping-input" min="0" step="0.01" placeholder="$0.00"></em></span>
+            <span>Custom <em><input type="number" id="custom-shipping-input" class="custom-shipping-input" min="0" step="0.01" placeholder="$0.00" aria-label="Custom shipping amount"></em></span>
           </label>
         </div>
       </section>
@@ -83,7 +88,7 @@
       <section class="payment-link-section">
         <button id="create-link-btn" class="btn-add btn-full" type="button">Create Square payment link</button>
         <div id="payment-link-result" class="payment-link-result" style="display:none;">
-          <input id="payment-link-url" type="text" readonly>
+          <input id="payment-link-url" type="text" aria-label="Payment link" readonly>
           <button id="copy-link-btn" class="btn-copy" type="button">Copy link</button>
         </div>
         <p id="payment-link-error" class="payment-link-error" style="display:none;"></p>
@@ -129,7 +134,7 @@
         <h2>Import shipping costs (Pirate Ship)</h2>
         <p class="import-hint">Upload a Pirate Ship shipment export (.xlsx or .csv). Matches by recipient name to your synced orders - review before confirming.</p>
         <div class="import-controls">
-          <input type="file" id="shipping-file-input" accept=".xlsx,.csv">
+          <input type="file" id="shipping-file-input" accept=".xlsx,.csv" aria-label="Pirate Ship export file">
           <button id="preview-import-btn" class="btn-add" type="button" disabled>Preview import</button>
         </div>
         <div id="import-preview" class="import-preview" style="display:none;">
@@ -217,15 +222,15 @@
           <h2>Shopping List</h2>
         </div>
         <div class="import-controls">
-          <input type="text" id="shopping-tag-filter" placeholder="Search item, name or phone...">
-          <select id="shopping-status-filter">
+          <input type="text" id="shopping-tag-filter" placeholder="Search item, name or phone..." aria-label="Search by item, name or phone">
+          <select id="shopping-status-filter" aria-label="Filter by status">
             <option value="">All statuses</option>
             <option value="requested">Requested</option>
             <option value="found">Found</option>
             <option value="messaged">Messaged</option>
             <option value="paid">Paid</option>
           </select>
-          <select id="shopping-assignee-filter" title="Whose list">
+          <select id="shopping-assignee-filter" title="Whose list" aria-label="Whose list">
             <option value="">Everyone</option>
             <option value="Sam">Sam</option>
             <option value="Dars">Dars</option>

@@ -1,13 +1,19 @@
 :root {
-  --bg: #f4f5f7;
+  /* Brand colors measured from the Orlando Park Shopper logo. */
+  --bg: #f0ece3;            /* cream paper */
   --card: #ffffff;
   --text: #1f2430;
-  --muted: #6b7280;
-  --border: #e2e4e9;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --danger: #dc2626;
-  --success: #16a34a;
+  --muted: #5c574d;         /* warm grey, 6:1 on cream */
+  --border: #ddd6c6;
+  --accent: #0415a8;        /* cobalt blue */
+  --accent-hover: #030f80;
+  --accent-tint: #e8eaf8;
+  --gold: #f4cc5d;
+  --gold-hover: #eec23f;
+  --stripe: #f2dab2;        /* the peach stripes */
+  --danger: #b91c1c;
+  --success: #15803d;
+  accent-color: var(--accent);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -272,7 +278,7 @@ header h1 {
   display: block;
   margin-top: 4px;
   font-size: 0.75rem;
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .btn-copy-tracking:hover {
@@ -320,7 +326,7 @@ header h1 {
 
 .weight-option:has(input:checked) {
   border-color: var(--accent);
-  background: #eff4ff;
+  background: var(--accent-tint);
 }
 
 .weight-option em {
@@ -357,22 +363,28 @@ header h1 {
   margin-top: 8px;
   border: none;
   border-radius: 6px;
-  background: var(--success);
-  color: white;
+  background: var(--gold);
+  color: var(--accent);
+  font-weight: 700;
   cursor: pointer;
 }
 
+.send-message-btn:hover:not(:disabled) {
+  background: var(--gold-hover);
+}
+
 .send-message-btn:disabled {
-  background: #cbd5e1;
-  color: #64748b;
+  background: #e3dfd3;
+  color: #5f5b52;
   opacity: 1;
+  cursor: not-allowed;
 }
 
 .message-hint,
 .message-note {
   margin: 6px 0 0;
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--muted);
 }
 
 .message-note { color: var(--success); }
@@ -571,7 +583,7 @@ header h1 {
   background: #fff4d6;
   border: 1px solid #f0c75e;
   color: #8a5a00;
-  font-size: 0.5rem;
+  font-size: 0.65rem;
   font-weight: 800;
   line-height: 1.3;
 }
@@ -810,7 +822,7 @@ header h1 {
   align-items: center;
   justify-content: center;
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
@@ -822,7 +834,7 @@ header h1 {
 }
 
 .card-item {
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -968,7 +980,7 @@ header h1 {
 
 .assign-photo-hint {
   margin: 0;
-  font-size: 0.6rem;
+  font-size: 0.72rem;
   line-height: 1.1;
   text-align: center;
   color: var(--muted);
@@ -1589,4 +1601,52 @@ header h1 {
     white-space: normal;
     line-height: 1.2;
   }
+}
+
+/* ===== Brand ===== */
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.brand-logo {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.brand-text h1 {
+  margin: 0 0 2px;
+  color: var(--accent);
+  line-height: 1.15;
+}
+
+.brand-text .subtitle {
+  margin: 0;
+}
+
+/* The parts of the page the browser draws by default, themed to match. */
+::selection {
+  background: var(--gold);
+  color: var(--text);
+}
+
+input,
+select,
+textarea {
+  caret-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.finance-table td,
+.stat-value,
+.link-item-price,
+.payment-toggle-summary {
+  font-variant-numeric: tabular-nums;
 }

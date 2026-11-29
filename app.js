@@ -746,7 +746,7 @@ function trackingCellHtml(order, entries, editing) {
   }
   return `
     <span class="tracking-cell">
-      <input type="text" class="tracking-input" value="${escapeHtml(number || '')}" placeholder="Tracking number" data-original="${escapeHtml(number || '')}">
+      <input type="text" class="tracking-input" value="${escapeHtml(number || '')}" placeholder="Tracking number" aria-label="Tracking number" data-original="${escapeHtml(number || '')}">
       <button class="btn-save-tracking" type="button">Save</button>
       ${number ? '<button class="btn-edit-tracking-cancel" type="button">Cancel</button>' : ''}
     </span>
@@ -1167,7 +1167,7 @@ function statusHighlightClass(req) {
 }
 
 function priceInputHtml(req) {
-  return `<input type="number" step="0.01" min="0" class="price-input" data-field="price" placeholder="Price" value="${req.price === null || req.price === undefined ? '' : req.price}">`;
+  return `<input type="number" step="0.01" min="0" class="price-input" data-field="price" placeholder="Price" aria-label="Price for ${escapeHtml(req.item)}" value="${req.price === null || req.price === undefined ? '' : req.price}">`;
 }
 
 function requestRowHtml(req) {
@@ -1184,8 +1184,8 @@ function requestRowHtml(req) {
   return `
     <div class="shopping-request-row${statusHighlightClass(req)}" data-id="${req.id}">
       <div>${details}${imageLink ? ` &middot; ${imageLink}` : ''} ${isInternationalRequest(req) ? '<span class="intl-badge">INTL</span>' : ''}</div>
-      <select data-field="status">${statusOptionsHtml(req)}</select>
-      <input type="text" class="tag-edit-input" data-field="customer" value="${escapeHtml(req.customer)}">
+      <select data-field="status" aria-label="Status for ${escapeHtml(req.item)}">${statusOptionsHtml(req)}</select>
+      <input type="text" class="tag-edit-input" data-field="customer" aria-label="Customer for ${escapeHtml(req.item)}" value="${escapeHtml(req.customer)}">
       ${priceInputHtml(req)}
       <button type="button" class="btn-delete-request" data-id="${req.id}" title="Delete">&times;</button>
     </div>
@@ -1225,7 +1225,7 @@ function requestCardHtml(req) {
       <div class="card-body">
         <div class="card-item">${details}</div>
         <div class="card-footer">
-          <select data-field="status">${statusOptionsHtml(req)}</select>
+          <select data-field="status" aria-label="Status for ${escapeHtml(req.item)}">${statusOptionsHtml(req)}</select>
           ${priceInputHtml(req)}
         </div>
       </div>
@@ -1428,7 +1428,7 @@ function customerPaymentPanelHtml(customer, reqs, idx) {
         ${weightOption('none', 'Already charged', '$0')}
         <label class="weight-option">
           <input type="radio" name="${weightName}" value="custom" ${state.weight === 'custom' ? 'checked' : ''}>
-          <span>Custom <em><input type="number" class="custom-shipping-input" min="0" step="0.01" placeholder="$0.00" value="${escapeHtml(String(state.customShipping))}"></em></span>
+          <span>Custom <em><input type="number" class="custom-shipping-input" min="0" step="0.01" placeholder="$0.00" aria-label="Custom shipping amount" value="${escapeHtml(String(state.customShipping))}"></em></span>
         </label>
       </div>
       <button type="button" class="btn-add btn-full generate-link-btn" ${state.generating ? 'disabled' : ''}>${state.generating ? 'Creating link...' : 'Generate payment link'}</button>
@@ -1437,7 +1437,7 @@ function customerPaymentPanelHtml(customer, reqs, idx) {
       ${state.error ? `<p class="payment-link-error">${escapeHtml(state.error)}</p>` : ''}
       ${state.linkUrl ? `
         <div class="payment-link-result" style="display:flex;">
-          <input type="text" class="generated-link-input" value="${escapeHtml(state.linkUrl)}" readonly>
+          <input type="text" class="generated-link-input" aria-label="Payment link" value="${escapeHtml(state.linkUrl)}" readonly>
           <button type="button" class="btn-copy copy-generated-link-btn">Copy link</button>
         </div>
       ` : ''}
@@ -1517,7 +1517,7 @@ function customerAssignee(customer) {
 function assigneeSelectHtml(customer) {
   const current = customerAssignee(customer);
   return `
-    <select class="assignee-select${current ? '' : ' unassigned'}" data-customer="${escapeHtml(customer)}" title="Who is working this customer's items">
+    <select class="assignee-select${current ? '' : ' unassigned'}" data-customer="${escapeHtml(customer)}" title="Who is working this customer's items" aria-label="Assigned to, for ${escapeHtml(customer)}">
       <option value=""${current ? '' : ' selected'}>Unassigned</option>
       ${ASSIGNEES.map((name) => `<option value="${name}"${current === name ? ' selected' : ''}>${name}</option>`).join('')}
     </select>
