@@ -1161,3 +1161,338 @@ header h1 {
     padding: 6px;
   }
 }
+
+/* ===== Phone layout (<= 600px) =====
+   Used one-handed in a store, so: navigation sits at the bottom where a thumb
+   reaches it, wide tables become cards instead of sideways-scrolling grids,
+   and controls are big enough to tap without zooming. The compact four-across
+   Shopping List cards keep their density; only their hit areas grow. */
+@media (max-width: 600px) {
+  body {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  /* -- Bottom tab bar: four equal columns, always on screen -- */
+  .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .tab-btn {
+    min-height: 56px;
+    padding: 8px 2px;
+    margin: 0;
+    border-bottom: none;
+    border-top: 3px solid transparent;
+    font-size: 0.8rem;
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .tab-btn.active {
+    border-top-color: var(--accent);
+  }
+
+  /* -- Tap targets: 44px for ordinary controls -- */
+  .btn-add,
+  .btn-copy,
+  .btn-copy-tracking,
+  .btn-edit-tracking,
+  .btn-save-tracking,
+  .btn-edit-tracking-cancel,
+  .send-tracking-msg-btn,
+  .btn-toggle,
+  .btn-text,
+  .tracking-input,
+  .field input,
+  .finance-filter-row select,
+  #shopping-tag-filter,
+  #shopping-status-filter,
+  #shopping-assignee-filter,
+  .no-photo-filter-label {
+    min-height: 44px;
+  }
+
+  .btn-text {
+    min-width: 44px;
+  }
+
+  .btn-copy-tracking,
+  .btn-edit-tracking,
+  .btn-save-tracking,
+  .btn-edit-tracking-cancel {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+  }
+
+  input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--accent);
+  }
+
+  /* The whole row is a label now, so a tap anywhere on it ticks the item. */
+  .link-item-row {
+    min-height: 44px;
+    gap: 10px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .link-item-qty {
+    width: 56px;
+    min-height: 40px;
+    font-size: 0.85rem;
+  }
+
+  .custom-shipping-input {
+    min-height: 36px;
+    width: 84px;
+  }
+
+  .weight-options-compact .weight-option {
+    min-height: 44px;
+  }
+
+  .assignee-select {
+    min-height: 36px;
+    font-size: 0.8rem;
+    padding: 4px 8px;
+  }
+
+  .card-footer {
+    gap: 4px;
+  }
+
+  .card-footer select,
+  .card-footer .price-input {
+    min-height: 36px;
+  }
+
+  /* Delete stays a small, unobtrusive dot, but its tappable area is wider
+     than it looks. */
+  .btn-delete-card {
+    width: 24px;
+    height: 24px;
+    top: 4px;
+    right: 4px;
+    font-size: 1rem;
+  }
+
+  .btn-delete-card::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+
+  .assign-photo-thumb {
+    width: 32px;
+    height: 32px;
+  }
+
+  .btn-discard-photo {
+    width: 22px;
+    height: 22px;
+    top: -8px;
+    right: -8px;
+    font-size: 0.8rem;
+  }
+
+  /* Search on its own row, the two filters sharing the next one, so none of
+     them pokes past the edge of the card. */
+  #shopping-tag-filter {
+    flex: 1 1 100%;
+  }
+
+  #shopping-status-filter,
+  #shopping-assignee-filter {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .send-message-btn,
+  .generate-link-btn {
+    min-height: 44px;
+  }
+
+  #shipping-file-input {
+    width: 100%;
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  #shipping-file-input::file-selector-button {
+    min-height: 36px;
+    margin-right: 10px;
+    padding: 6px 12px;
+  }
+
+  .tracking-number {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* -- Finances and Tracking: one card per order instead of a grid you have
+        to swipe across. -- */
+  .finance-table {
+    white-space: normal;
+  }
+
+  .finance-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .finance-table,
+  .finance-table tbody {
+    display: block;
+  }
+
+  .finance-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 12px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .finance-table td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 6px 0;
+    border-bottom: none;
+    overflow-wrap: anywhere;
+  }
+
+  .finance-table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  /* Customer and item lead the card and take the full width. */
+  .finance-table td[data-label="Customer"] {
+    grid-column: 1 / -1;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .finance-table td[data-label="Customer"]::before,
+  .finance-table td[data-label="Packed"]::before,
+  .finance-table td[data-label="Message"]::before {
+    display: none;
+  }
+
+  .finance-table td[data-label="Item"],
+  .finance-table td[data-label="Items"],
+  .finance-table td[data-label="Tracking number"],
+  .finance-table td[data-label="Message"] {
+    grid-column: 1 / -1;
+  }
+
+  .finance-table td[data-label="Discount"] select,
+  .finance-table td[data-label="Shipping cost"] input {
+    width: 100%;
+    min-height: 44px;
+    font-size: 0.95rem;
+  }
+
+  /* Tracking: the packed tick sits beside the customer's name. */
+  /* A value with nothing in it (no carrier yet, no contact saved) shouldn't
+     leave an empty label behind. */
+  .finance-table td:empty {
+    display: none;
+  }
+
+  #tracking-view .finance-table tr {
+    grid-template-columns: 44px 1fr auto;
+  }
+
+  #tracking-view .finance-table td[data-label="Packed"] {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
+  }
+
+  #tracking-view .finance-table td[data-label="Customer"] {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  #tracking-view .finance-table td[data-label="Contact"],
+  #tracking-view .finance-table td[data-label="Items"],
+  #tracking-view .finance-table td[data-label="Carrier"],
+  #tracking-view .finance-table td[data-label="Tracking number"],
+  #tracking-view .finance-table td[data-label="Message"] {
+    grid-column: 1 / -1;
+  }
+
+  /* The order date rides in the header row, beside the customer's name. */
+  #tracking-view .finance-table td[data-label="Order date"] {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  #tracking-view .finance-table td[data-label="Order date"]::before {
+    display: none;
+  }
+
+  .packed-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+
+  .packed-checkbox {
+    width: 26px;
+    height: 26px;
+  }
+
+  .tracking-cell {
+    flex-wrap: wrap;
+  }
+
+  .tracking-input {
+    flex: 1 1 150px;
+    width: auto;
+    min-width: 0;
+    font-size: 1rem;
+  }
+
+  .send-tracking-msg-btn {
+    width: 100%;
+    font-size: 0.95rem;
+  }
+
+  .tracking-msg-note {
+    max-width: none;
+  }
+}

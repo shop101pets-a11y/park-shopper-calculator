@@ -1,0 +1,7 @@
+# Impeccable design skill (local tooling, not part of the site)
+.claude/skills/
+.claude/agents/
+.claude/settings.json
+.impeccable/
+PRODUCT.md
+DESIGN.md

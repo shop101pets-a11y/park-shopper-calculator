@@ -547,27 +547,29 @@ function renderFinances() {
 
     const tr = document.createElement('tr');
     tr.dataset.id = row.id;
+    // data-label feeds the phone layout, where each row becomes a card and
+    // every value carries its column's name.
     tr.innerHTML = `
-      <td>${escapeHtml(row.customer)}</td>
-      <td>${escapeHtml(row.item)}</td>
-      <td>${row.quantity}</td>
-      <td>${formatMoney(row.itemPrice)}</td>
-      <td>${formatMoney(row.shopperFee)}</td>
-      <td>${formatMoney(row.tip)}</td>
-      <td>${formatMoney(row.shipping)}</td>
-      <td>${formatMoney(total)}</td>
-      <td>
+      <td data-label="Customer">${escapeHtml(row.customer)}</td>
+      <td data-label="Item">${escapeHtml(row.item)}</td>
+      <td data-label="Qty">${row.quantity}</td>
+      <td data-label="Item price">${formatMoney(row.itemPrice)}</td>
+      <td data-label="Shopper fee">${formatMoney(row.shopperFee)}</td>
+      <td data-label="Tip">${formatMoney(row.tip)}</td>
+      <td data-label="Shipping">${formatMoney(row.shipping)}</td>
+      <td data-label="Total">${formatMoney(total)}</td>
+      <td data-label="Discount">
         <select data-field="discount">
           <option value="20" ${row.discount === 20 ? 'selected' : ''}>20%</option>
           <option value="35" ${row.discount === 35 ? 'selected' : ''}>35%</option>
           <option value="40" ${row.discount === 40 ? 'selected' : ''}>40%</option>
         </select>
       </td>
-      <td>${formatMoney(cost)}</td>
-      <td><input type="number" step="0.01" min="0" data-field="shippingCost" value="${row.shippingCost}"></td>
-      <td>${formatMoney(row.squareFee)}</td>
-      <td>${formatMoney(totalCost)}</td>
-      <td>${formatMoney(total - totalCost)}</td>
+      <td data-label="Cost">${formatMoney(cost)}</td>
+      <td data-label="Shipping cost"><input type="number" step="0.01" min="0" data-field="shippingCost" value="${row.shippingCost}"></td>
+      <td data-label="Square fee">${formatMoney(row.squareFee)}</td>
+      <td data-label="Total cost">${formatMoney(totalCost)}</td>
+      <td data-label="Earnings">${formatMoney(total - totalCost)}</td>
     `;
     financeTableBody.appendChild(tr);
   });
@@ -656,14 +658,14 @@ function renderTracking(orders) {
     // link and message button without reloading the whole table.
     tr._order = order;
     tr.innerHTML = `
-      <td><input type="checkbox" class="packed-checkbox" data-order-ids='${JSON.stringify(order.orderIds)}'></td>
-      <td>${escapeHtml(order.customer)}</td>
-      <td>${escapeHtml(order.contactPhone || order.contactInstagram || '')}</td>
-      <td>${escapeHtml(order.items.join(', '))}</td>
-      <td class="carrier-td"></td>
-      <td class="tracking-td" data-order-ids='${JSON.stringify(order.orderIds)}'></td>
-      <td>${order.orderDate ? new Date(order.orderDate).toLocaleDateString() : ''}</td>
-      <td class="tracking-message-td"></td>
+      <td data-label="Packed"><label class="packed-label" title="Mark as packed"><input type="checkbox" class="packed-checkbox" aria-label="Packed" data-order-ids='${JSON.stringify(order.orderIds)}'></label></td>
+      <td data-label="Customer">${escapeHtml(order.customer)}</td>
+      <td data-label="Contact">${escapeHtml(order.contactPhone || order.contactInstagram || '')}</td>
+      <td data-label="Items">${escapeHtml(order.items.join(', '))}</td>
+      <td class="carrier-td" data-label="Carrier"></td>
+      <td class="tracking-td" data-label="Tracking number" data-order-ids='${JSON.stringify(order.orderIds)}'></td>
+      <td data-label="Order date">${order.orderDate ? new Date(order.orderDate).toLocaleDateString() : ''}</td>
+      <td class="tracking-message-td" data-label="Message"></td>
     `;
     updateTrackingRow(tr);
     trackingTableBody.appendChild(tr);
@@ -1389,12 +1391,12 @@ function customerPaymentPanelHtml(customer, reqs, idx) {
       ? `<input type="number" class="link-item-qty" min="1" max="${r.quantity}" step="1" value="${qty}" data-link-item="${r.id}" title="How many of the ${r.quantity} requested to include">`
       : '';
     return `
-      <div class="link-item-row${hasPrice ? '' : ' no-price'}">
+      <label class="link-item-row${hasPrice ? '' : ' no-price'}">
         <input type="checkbox" class="link-item-checkbox" data-link-item="${r.id}" ${state.selected.has(r.id) ? 'checked' : ''}>
         <span class="link-item-name">${escapeHtml(r.item)}${r.quantity > 1 ? ` <em>(of ${r.quantity})</em>` : ''}</span>
         ${qtyInput}
         <span class="link-item-price">${hasPrice ? formatMoney(r.price) : 'no price'}</span>
-      </div>
+      </label>
     `;
   }).join('');
 
