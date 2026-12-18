@@ -1,6 +1,7 @@
 const { getSql, ensureSchema } = require('./_db');
 const { archiveRequestImage } = require('./_google');
 const { requireAuth } = require('./_auth');
+const { lastMessagesByCustomer } = require('./_messages');
 
 function normalizeName(name) {
   return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -147,7 +148,7 @@ module.exports = async (req, res) => {
       })
       .sort((a, b) => new Date(b.orderDate || 0) - new Date(a.orderDate || 0));
 
-    res.status(200).json({ orders });
+    res.status(200).json({ orders, lastMessages: await lastMessagesByCustomer(sql) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

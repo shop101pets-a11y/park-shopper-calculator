@@ -2,6 +2,7 @@ const { getSql, ensureSchema, shoppingRequestToJson } = require('./_db');
 const { archiveRequestImage } = require('./_google');
 const { ASSIGNEES } = require('./_assignees');
 const { requireAuth } = require('./_auth');
+const { KINDS, customerKey, lastMessagesByCustomer } = require('./_messages');
 
 const PATCHABLE_COLUMNS = {
   assignee: 'assignee',
@@ -26,16 +27,34 @@ module.exports = async (req, res) => {
 
     if (req.method === 'GET') {
       // Cheap change check for the live refresh: a fingerprint of every
-      // active row (all columns, so any edit changes it) computed in the
-      // database, so the phone only downloads the full list when it differs.
+      // active row (all columns, so any edit changes it) plus the newest
+      // message-log entry, computed in the database, so the phone only
+      // downloads the full list when something differs.
       if (req.query?.check) {
-        const [{ version }] = await sql`
-          SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) AS version
+        const [{ version, latest_message: latestMessage }] = await sql`
+          SELECT md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) AS version,
+                 (SELECT coalesce(max(id), 0) FROM message_log) AS latest_message
           FROM shopping_requests t
           WHERE t.deleted_at IS NULL
         `;
         res.setHeader('Cache-Control', 'no-store');
-        res.status(200).json({ version });
+        res.status(200).json({ version: `${version}:${latestMessage}` });
+        return;
+      }
+
+      // Everything texted to one customer, newest first.
+      if (req.query?.messages) {
+        const rows = await sql`
+          SELECT id, customer, kind, sent_by, body, created_at
+          FROM message_log
+          WHERE customer_key = ${customerKey(req.query.messages)}
+          ORDER BY created_at DESC, id DESC
+          LIMIT 30
+        `;
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(200).json({
+          messages: rows.map((r) => ({ id: r.id, kind: r.kind, sentBy: r.sent_by, body: r.body, at: r.created_at })),
+        });
         return;
       }
 
@@ -44,7 +63,43 @@ module.exports = async (req, res) => {
         WHERE deleted_at IS NULL
         ORDER BY submitted_at DESC NULLS LAST, id DESC
       `;
-      res.status(200).json({ requests: rows.map(shoppingRequestToJson) });
+      res.status(200).json({
+        requests: rows.map(shoppingRequestToJson),
+        lastMessages: await lastMessagesByCustomer(sql),
+      });
+      return;
+    }
+
+    // Records that someone started a text to a customer.
+    if (req.method === 'POST') {
+      const { action, customer, kind, body, sentBy } = req.body || {};
+      if (action !== 'log-message') {
+        res.status(400).json({ error: "action must be 'log-message'" });
+        return;
+      }
+      if (typeof customer !== 'string' || !customer.trim() || customer.length > 200) {
+        res.status(400).json({ error: 'customer is required' });
+        return;
+      }
+      if (!KINDS.includes(kind)) {
+        res.status(400).json({ error: `kind must be one of: ${KINDS.join(', ')}` });
+        return;
+      }
+      if (!ASSIGNEES.includes(sentBy)) {
+        res.status(400).json({ error: `sentBy must be one of: ${ASSIGNEES.join(', ')}` });
+        return;
+      }
+      if (typeof body !== 'string' || !body.trim()) {
+        res.status(400).json({ error: 'body is required' });
+        return;
+      }
+
+      const [row] = await sql`
+        INSERT INTO message_log (customer, customer_key, kind, sent_by, body)
+        VALUES (${customer.trim()}, ${customerKey(customer)}, ${kind}, ${sentBy}, ${body.slice(0, 2000)})
+        RETURNING id, created_at
+      `;
+      res.status(201).json({ message: { id: row.id, at: row.created_at } });
       return;
     }
 

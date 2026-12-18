@@ -592,6 +592,95 @@ function renderFinances() {
   statTips.textContent = formatMoney(Math.round(tipSum * 100) / 100);
 }
 
+// --- Message log and duplicate-text warnings ---
+// Every text started from the app is written down (who, when, which kind) so
+// nobody texts a customer someone else just texted.
+let lastMessages = {}; // customer key -> { items: { by, at }, tracking: { by, at } }
+const messageHistory = {}; // customer key -> { open, loading, items, error }
+const REPEAT_TEXT_HOURS = 24;
+const MESSAGE_KIND_LABELS = { items: 'found items', tracking: 'tracking number' };
+
+function customerKey(name) {
+  return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function timeAgo(iso) {
+  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days > 1 ? 's' : ''} ago`;
+}
+
+function applyLastMessages(map) {
+  if (map && typeof map === 'object') lastMessages = map;
+}
+
+function latestMessageTo(customer) {
+  const kinds = lastMessages[customerKey(customer)];
+  if (!kinds) return null;
+  return Object.entries(kinds)
+    .map(([kind, m]) => ({ kind, by: m.by, at: m.at }))
+    .sort((a, b) => new Date(b.at) - new Date(a.at))[0] || null;
+}
+
+// What to double-check before texting this customer: they belong to someone
+// else, or the same kind of text already went out recently.
+function textingCautions(customer, kind) {
+  const me = rememberedUser();
+  const cautions = [];
+  const owner = kind === 'items' ? customerAssignee(customer) : '';
+  if (owner && me && owner !== me) cautions.push(`This customer is assigned to ${owner}.`);
+  const last = lastMessages[customerKey(customer)]?.[kind];
+  if (last && Date.now() - new Date(last.at).getTime() < REPEAT_TEXT_HOURS * 3600 * 1000) {
+    const who = last.by === me ? 'You' : last.by;
+    cautions.push(`${who} already texted them the ${MESSAGE_KIND_LABELS[kind]} ${timeAgo(last.at)}.`);
+  }
+  return cautions;
+}
+
+function confirmTexting(customer, kind) {
+  const cautions = textingCautions(customer, kind);
+  if (!cautions.length) return true;
+  return confirm(`Before you text ${customer}:\n\n${cautions.map((c) => `\u2022 ${c}`).join('\n')}\n\nSend anyway?`);
+}
+
+// Writes the text into the log. Kept to a quick background request (keepalive
+// lets it finish even as the phone switches to the Messages app).
+function logMessage(customer, kind, body) {
+  const me = rememberedUser();
+  if (!me) return Promise.resolve();
+  const key = customerKey(customer);
+  lastMessages = { ...lastMessages, [key]: { ...(lastMessages[key] || {}), [kind]: { by: me, at: new Date().toISOString() } } };
+  refreshMessageStatus();
+  return fetch('/api/shopping-list', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'log-message', customer, kind, body, sentBy: me }),
+    keepalive: true,
+  }).catch(() => {
+    // the text itself isn't affected; it just won't show in the log
+  });
+}
+
+function refreshMessageStatus() {
+  if (shoppingRequests.length) renderShoppingList();
+  refreshTrackingMessageNotes();
+}
+
+// Keeps "2 hours ago" honest while the page stays open, without re-rendering
+// (which would disturb anything being typed).
+setInterval(() => {
+  if (!appUnlocked || document.hidden) return;
+  document.querySelectorAll('.texted-badge').forEach((badge) => {
+    const last = latestMessageTo(badge.dataset.customer);
+    if (last) badge.textContent = `Texted by ${last.by} \u00b7 ${timeAgo(last.at)}`;
+  });
+  refreshTrackingMessageNotes();
+}, 60000);
+
 // --- Tracking ---
 const trackingTableBody = document.getElementById('tracking-table-body');
 const trackingEmptyState = document.getElementById('tracking-empty-state');
@@ -695,6 +784,7 @@ async function loadTracking() {
     if (!response.ok) {
       throw new Error(typeof data.error === 'string' ? data.error : JSON.stringify(data.error));
     }
+    applyLastMessages(data.lastMessages);
     renderTracking(data.orders);
   } catch (err) {
     trackingTableBody.innerHTML = '';
@@ -782,7 +872,22 @@ function updateTrackingRow(tr, editing) {
   tr.querySelector('.tracking-message-td').innerHTML = `
     <button type="button" class="send-message-btn send-tracking-msg-btn" ${order.trackingNumber ? '' : 'disabled'} ${order.trackingNumber ? '' : 'title="Add a tracking number first"'}>Send message</button>
     <span class="tracking-msg-note message-note"></span>
+    <span class="tracking-last-msg"></span>
   `;
+  // Set directly on this row: during the first render it isn't in the table yet.
+  tr.querySelector('.tracking-last-msg').textContent = trackingLastMessageText(order);
+}
+
+function trackingLastMessageText(order) {
+  const last = lastMessages[customerKey(order.customer)]?.tracking;
+  return last ? `Texted by ${last.by} \u00b7 ${timeAgo(last.at)}` : '';
+}
+
+function refreshTrackingMessageNotes() {
+  trackingTableBody.querySelectorAll('tr').forEach((tr) => {
+    const line = tr.querySelector('.tracking-last-msg');
+    if (line && tr._order) line.textContent = trackingLastMessageText(tr._order);
+  });
 }
 
 // A saved number shows as a link to its tracking page with Copy / Edit; with
@@ -863,8 +968,10 @@ function buildTrackingMessage(order) {
 async function sendTrackingMessage(tr, btn) {
   const order = tr._order;
   if (!order.trackingNumber) return;
+  if (!confirmTexting(order.customer, 'tracking')) return;
   const body = buildTrackingMessage(order);
   const phone = cleanPhoneNumber(order.contactPhone);
+  logMessage(order.customer, 'tracking', body);
 
   if (phone && isPhoneBrowser()) {
     window.location.href = `sms:${phone}?&body=${encodeURIComponent(body)}`;
@@ -1037,6 +1144,7 @@ async function loadShoppingList() {
       throw new Error(typeof data.error === 'string' ? data.error : JSON.stringify(data.error));
     }
     shoppingRequests = data.requests;
+    applyLastMessages(data.lastMessages);
     renderShoppingList();
   } catch (err) {
     shoppingListEmptyState.textContent = `Couldn't load shopping list: ${err.message}`;
@@ -1119,8 +1227,10 @@ async function pollShoppingList() {
     // Someone may have started editing while the request was out.
     if (shoppingListIsBusy()) return;
     shoppingListVersion = version;
-    if (JSON.stringify(data.requests) !== JSON.stringify(shoppingRequests)) {
+    const messagesChanged = JSON.stringify(data.lastMessages || {}) !== JSON.stringify(lastMessages);
+    if (messagesChanged || JSON.stringify(data.requests) !== JSON.stringify(shoppingRequests)) {
       shoppingRequests = data.requests;
+      applyLastMessages(data.lastMessages);
       renderShoppingList();
     }
   } catch {
@@ -1414,12 +1524,16 @@ async function sendCustomerMessage(customer) {
   if (!readiness.ready) return;
   const state = customerLinkState[customer];
 
+  // Ask before doing anything (including creating a Square link).
+  if (!confirmTexting(customer, 'items')) return;
+
   if (!state.linkUrl || state.linkSignature !== linkSignature(customer)) {
     const created = await generatePaymentLink(customer);
     if (!created) return;
   }
 
   const body = buildCustomerMessage(customer, readiness.selected, state.linkUrl);
+  logMessage(customer, 'items', body);
   if (isPhoneBrowser()) {
     window.location.href = `sms:${readiness.phone}?&body=${encodeURIComponent(body)}`;
   } else {
@@ -1613,18 +1727,72 @@ function renderShoppingList() {
   shoppingListContent.innerHTML = [...byCustomer.entries()].map(([customer, reqs], idx) => `
     <div class="shopping-group">
       <div class="shopping-group-title">
-        <span class="shopping-group-name">${escapeHtml(customer)} ${internationalBadgeHtml(customerInternationalInfo(customer))}</span>
+        <span class="shopping-group-name">${escapeHtml(customer)} ${internationalBadgeHtml(customerInternationalInfo(customer))}${textedBadgeHtml(customer)}</span>
         <span class="shopping-group-meta">
           ${assigneeSelectHtml(customer)}
           <span class="count-badge">${reqs.length} item${reqs.length > 1 ? 's' : ''}</span>
         </span>
       </div>
+      ${messageHistoryHtml(customer)}
       <div class="shopping-group-split">
         <div class="shopping-group-items">${renderItems(reqs)}</div>
         ${customerPaymentPanelHtml(customer, reqs, idx)}
       </div>
     </div>
   `).join('');
+}
+
+// "Texted by Sam . 2 hours ago" under the customer's name; tapping it shows
+// every text that went out, with the wording.
+function textedBadgeHtml(customer) {
+  const last = latestMessageTo(customer);
+  if (!last) return '';
+  const open = Boolean(messageHistory[customerKey(customer)]?.open);
+  return `<button type="button" class="texted-badge" data-customer="${escapeHtml(customer)}" aria-expanded="${open}">Texted by ${escapeHtml(last.by)} \u00b7 ${timeAgo(last.at)}</button>`;
+}
+
+function messageHistoryHtml(customer) {
+  const history = messageHistory[customerKey(customer)];
+  if (!history || !history.open) return '';
+  let inner;
+  if (history.loading) {
+    inner = '<p class="message-history-note">Loading...</p>';
+  } else if (history.error) {
+    inner = `<p class="message-history-note">${escapeHtml(history.error)}</p>`;
+  } else if (!history.items.length) {
+    inner = '<p class="message-history-note">No texts logged yet.</p>';
+  } else {
+    inner = `<ul class="message-history-list">${history.items.map((m) => `
+      <li>
+        <div class="message-history-meta"><strong>${escapeHtml(m.sentBy)}</strong> \u00b7 ${timeAgo(m.at)} \u00b7 ${escapeHtml(MESSAGE_KIND_LABELS[m.kind] || m.kind)}</div>
+        <pre class="message-history-body">${escapeHtml(m.body)}</pre>
+      </li>`).join('')}</ul>`;
+  }
+  return `<div class="message-history">${inner}</div>`;
+}
+
+async function toggleMessageHistory(customer) {
+  const key = customerKey(customer);
+  const history = messageHistory[key] || (messageHistory[key] = { open: false, loading: false, items: [], error: null });
+  history.open = !history.open;
+  if (!history.open) {
+    renderShoppingList();
+    return;
+  }
+  history.loading = true;
+  history.error = null;
+  renderShoppingList();
+  try {
+    const response = await fetch(`/api/shopping-list?messages=${encodeURIComponent(customer)}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'request failed');
+    history.items = data.messages;
+  } catch (err) {
+    history.error = `Couldn't load the message history: ${err.message}`;
+  } finally {
+    history.loading = false;
+    renderShoppingList();
+  }
 }
 
 // Reassigning a customer moves all of their items to the new person at once.
@@ -1747,6 +1915,12 @@ shoppingListContent.addEventListener('change', (e) => {
 });
 
 shoppingListContent.addEventListener('click', async (e) => {
+  const textedBadge = e.target.closest('.texted-badge');
+  if (textedBadge) {
+    await toggleMessageHistory(textedBadge.dataset.customer);
+    return;
+  }
+
   const discardBtn = e.target.closest('.btn-discard-photo');
   if (discardBtn) {
     const fileId = discardBtn.dataset.fileId;
@@ -1973,16 +2147,20 @@ let appUnlocked = false;
 let appStarted = false;
 let gateOpenedFromChip = false;
 
+let sessionUser = '';
+
 function rememberedUser() {
   try {
     const name = localStorage.getItem(USER_KEY);
-    return ASSIGNEES.includes(name) ? name : '';
+    if (ASSIGNEES.includes(name)) return name;
   } catch {
-    return '';
+    // storage blocked - fall back to who was picked during this visit
   }
+  return sessionUser;
 }
 
 function rememberUser(name) {
+  sessionUser = name;
   try {
     localStorage.setItem(USER_KEY, name);
   } catch {

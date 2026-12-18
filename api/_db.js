@@ -180,6 +180,20 @@ async function runSchema(sql) {
     )
   `;
   await sql`CREATE INDEX IF NOT EXISTS auth_attempts_ip_time ON auth_attempts (ip, attempted_at)`;
+
+  // Texts started from the app (see _messages.js).
+  await sql`
+    CREATE TABLE IF NOT EXISTS message_log (
+      id SERIAL PRIMARY KEY,
+      customer TEXT NOT NULL,
+      customer_key TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      sent_by TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS message_log_customer_time ON message_log (customer_key, created_at DESC)`;
 }
 
 function rowToJson(row) {
