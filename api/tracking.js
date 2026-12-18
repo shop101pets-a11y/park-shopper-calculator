@@ -1,11 +1,14 @@
 const { getSql, ensureSchema } = require('./_db');
 const { archiveRequestImage } = require('./_google');
+const { requireAuth } = require('./_auth');
 
 function normalizeName(name) {
   return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   try {
     const sql = getSql();
     await ensureSchema(sql);

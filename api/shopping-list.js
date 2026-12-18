@@ -1,6 +1,7 @@
 const { getSql, ensureSchema, shoppingRequestToJson } = require('./_db');
 const { archiveRequestImage } = require('./_google');
 const { ASSIGNEES } = require('./_assignees');
+const { requireAuth } = require('./_auth');
 
 const PATCHABLE_COLUMNS = {
   assignee: 'assignee',
@@ -17,6 +18,8 @@ const PATCHABLE_COLUMNS = {
 };
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   try {
     const sql = getSql();
     await ensureSchema(sql);

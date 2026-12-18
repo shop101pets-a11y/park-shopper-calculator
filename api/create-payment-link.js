@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { SQUARE_VERSION, getSquareConfig } = require('./_square');
+const { requireAuth } = require('./_auth');
 
 const TAX_RATE = '6.5';
 const FEE_LOW_CENTS = 300;
@@ -10,6 +11,8 @@ const FEE_PREMIUM_THRESHOLD_CENTS = 10000;
 const SHIPPING_FEE_CENTS = { light: 775, normal: 835, heavy: 986, none: 0 };
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

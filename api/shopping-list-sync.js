@@ -3,8 +3,11 @@ const { getGoogleAccessToken, extractDriveFileId } = require('./_google');
 const { parseFormRows, normalizeTimestamp } = require('./_shopping-list-parser');
 const { generateTags } = require('./_ai-tagging');
 const { assignUnassigned } = require('./_assignees');
+const { requireAuth } = require('./_auth');
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

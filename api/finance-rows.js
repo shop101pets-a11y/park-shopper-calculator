@@ -1,8 +1,11 @@
 const { getSql, ensureSchema, rowToJson } = require('./_db');
+const { requireAuth } = require('./_auth');
 
 const PATCHABLE_COLUMNS = { discount: 'discount', shippingCost: 'shipping_cost' };
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   try {
     const sql = getSql();
     await ensureSchema(sql);

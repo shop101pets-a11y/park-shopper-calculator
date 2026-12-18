@@ -1,5 +1,6 @@
 const XLSX = require('xlsx');
 const { getSql, ensureSchema } = require('./_db');
+const { requireAuth } = require('./_auth');
 
 function normalizeName(name) {
   return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -19,6 +20,8 @@ function parseUSDate(value) {
 }
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

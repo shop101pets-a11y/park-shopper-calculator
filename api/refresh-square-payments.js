@@ -1,7 +1,10 @@
 const { SQUARE_VERSION, getSquareConfig } = require('./_square');
 const { getSql, ensureSchema, shoppingRequestToJson } = require('./_db');
+const { requireAuth } = require('./_auth');
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

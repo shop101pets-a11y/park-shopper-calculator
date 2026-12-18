@@ -1,10 +1,13 @@
 const { SQUARE_VERSION, getSquareConfig } = require('./_square');
 const { getSql, ensureSchema, rowToJson } = require('./_db');
+const { requireAuth } = require('./_auth');
 
 const SHOPPER_FEE_SUFFIX = ' - shopper fee';
 const OUR_SOURCE_TAG = 'park-shopper-app';
 
 module.exports = async (req, res) => {
+  if (!requireAuth(req, res)) return;
+
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

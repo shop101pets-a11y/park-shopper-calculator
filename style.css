@@ -1696,3 +1696,118 @@ textarea {
 .payment-toggle-summary {
   font-variant-numeric: tabular-nums;
 }
+
+/* ===== Lock screen and "who's using this phone" ===== */
+.gate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+body.locked .gate {
+  display: flex;
+}
+
+body.locked .app {
+  display: none;
+}
+
+.gate [hidden] {
+  display: none !important;
+}
+
+.gate-card {
+  width: min(340px, 100%);
+  padding: 24px 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.gate-logo {
+  display: block;
+  margin: 0 auto 6px;
+}
+
+.gate-title {
+  margin: 0 0 14px;
+  font-size: 1.4rem;
+  color: var(--accent);
+}
+
+.gate-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gate-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.gate-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.gate-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.gate-who-buttons {
+  display: grid;
+  gap: 10px;
+}
+
+.gate-who-btn {
+  min-height: 56px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gate-who-btn:hover {
+  background: var(--accent-tint);
+}
+
+.gate-link {
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.user-chip {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -169,6 +169,17 @@ async function runSchema(sql) {
   // Which of the three people is working this request (see _assignees.js).
   // NULL = nobody yet.
   await sql`ALTER TABLE shopping_requests ADD COLUMN IF NOT EXISTS assignee TEXT`;
+
+  // Wrong team-passcode guesses, so repeated failures can be throttled
+  // (see session.js).
+  await sql`
+    CREATE TABLE IF NOT EXISTS auth_attempts (
+      id SERIAL PRIMARY KEY,
+      ip TEXT NOT NULL,
+      attempted_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS auth_attempts_ip_time ON auth_attempts (ip, attempted_at)`;
 }
 
 function rowToJson(row) {

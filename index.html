@@ -8,13 +8,37 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked">
+  <div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="gate-card">
+      <img class="gate-logo" src="logo.png" width="88" height="88" alt="Orlando Park Shopper logo">
+      <h1 id="gate-title" class="gate-title">Park Shopper</h1>
+
+      <form id="gate-passcode-form" class="gate-step" autocomplete="off" hidden>
+        <p class="gate-text">Enter the team passcode</p>
+        <input id="gate-passcode" class="gate-input" type="password" autocomplete="current-password" aria-label="Team passcode" autocapitalize="off" spellcheck="false">
+        <p id="gate-error" class="gate-error" role="alert" hidden></p>
+        <button id="gate-submit" class="btn-add btn-full" type="submit">Unlock</button>
+      </form>
+
+      <div id="gate-who" class="gate-step" hidden>
+        <p class="gate-text">Who's using this phone?</p>
+        <div id="gate-who-buttons" class="gate-who-buttons"></div>
+        <button id="gate-lock" class="gate-link" type="button" hidden>Lock the app on this phone</button>
+        <button id="gate-cancel" class="gate-link" type="button" hidden>Cancel</button>
+      </div>
+
+      <p id="gate-checking" class="gate-text">Checking...</p>
+    </div>
+  </div>
+
   <div class="app">
     <header class="brand-header">
       <img class="brand-logo" src="logo.png" width="56" height="56" alt="Orlando Park Shopper logo">
       <div class="brand-text">
         <h1>Park Shopper</h1>
       </div>
+      <button id="user-chip" class="user-chip" type="button" hidden></button>
     </header>
 
     <nav class="tabs" role="tablist">

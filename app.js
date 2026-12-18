@@ -1,3 +1,13 @@
+// If the server ever answers a data request with "locked" (the passcode was
+// changed, or this phone's sign-in expired), put the lock screen back up.
+const nativeFetch = window.fetch.bind(window);
+window.fetch = async (...args) => {
+  const response = await nativeFetch(...args);
+  const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+  if (response.status === 401 && url.startsWith('/api/') && !url.startsWith('/api/session')) relockApp();
+  return response;
+};
+
 const TAX_RATE = 0.065;
 const FEE_LOW = 3;
 const FEE_HIGH = 5;
@@ -1042,7 +1052,7 @@ async function loadShoppingList() {
 // configured (GOOGLE_DRIVE_UPLOAD_FOLDER_ID not set).
 async function loadUnassignedPhotos() {
   try {
-    const response = await fetch('/api/shopping-list-unassigned-photos');
+    const response = await fetch('/api/shopping-list-photos');
     const data = await response.json();
     if (!response.ok) return;
     unassignedPhotos = data.photos || [];
@@ -1091,7 +1101,7 @@ function shoppingListIsBusy() {
 }
 
 async function pollShoppingList() {
-  if (document.hidden || shoppingPollInFlight) return;
+  if (!appUnlocked || document.hidden || shoppingPollInFlight) return;
   if (tabs.shoppingList.view.classList.contains('hidden')) return;
   if (shoppingListIsBusy()) return;
   if (Date.now() - lastUserActivity > SHOPPING_IDLE_MS) return;
@@ -1742,10 +1752,10 @@ shoppingListContent.addEventListener('click', async (e) => {
     const fileId = discardBtn.dataset.fileId;
     discardBtn.disabled = true;
     try {
-      const response = await fetch('/api/shopping-list-discard-photo', {
+      const response = await fetch('/api/shopping-list-photos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileId }),
+        body: JSON.stringify({ action: 'discard', fileId }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -1768,10 +1778,10 @@ shoppingListContent.addEventListener('click', async (e) => {
 
     thumb.classList.add('assigning');
     try {
-      const response = await fetch('/api/shopping-list-assign-photo', {
+      const response = await fetch('/api/shopping-list-photos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: requestId, fileId }),
+        body: JSON.stringify({ action: 'assign', id: requestId, fileId }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -1943,5 +1953,166 @@ async function generatePaymentLink(customer) {
   shoppingListContent.addEventListener(type, updateMessageButtons);
 });
 
-render();
-loadFinanceRows();
+// --- Lock screen ---
+// The app shows nothing until this phone has the team passcode (checked by
+// the server, which also refuses every data request without it) and knows
+// which of the three people is using it.
+const USER_KEY = 'parkShopperUser';
+const gateEl = document.getElementById('gate');
+const gatePasscodeForm = document.getElementById('gate-passcode-form');
+const gatePasscodeInput = document.getElementById('gate-passcode');
+const gateSubmit = document.getElementById('gate-submit');
+const gateError = document.getElementById('gate-error');
+const gateWho = document.getElementById('gate-who');
+const gateWhoButtons = document.getElementById('gate-who-buttons');
+const gateLockBtn = document.getElementById('gate-lock');
+const gateCancelBtn = document.getElementById('gate-cancel');
+const gateChecking = document.getElementById('gate-checking');
+const userChip = document.getElementById('user-chip');
+let appUnlocked = false;
+let appStarted = false;
+let gateOpenedFromChip = false;
+
+function rememberedUser() {
+  try {
+    const name = localStorage.getItem(USER_KEY);
+    return ASSIGNEES.includes(name) ? name : '';
+  } catch {
+    return '';
+  }
+}
+
+function rememberUser(name) {
+  try {
+    localStorage.setItem(USER_KEY, name);
+  } catch {
+    // storage blocked (private mode) - it will ask again next time
+  }
+}
+
+function showGateStep(step, message) {
+  document.body.classList.add('locked');
+  gatePasscodeForm.hidden = step !== 'passcode';
+  gateWho.hidden = step !== 'who';
+  gateChecking.hidden = step !== 'checking';
+  gateError.hidden = !message;
+  gateError.textContent = message || '';
+  gateLockBtn.hidden = gateCancelBtn.hidden = !(step === 'who' && gateOpenedFromChip);
+  if (step === 'passcode') {
+    gatePasscodeInput.value = '';
+    gatePasscodeInput.focus();
+  }
+}
+
+function updateUserChip() {
+  const name = rememberedUser();
+  userChip.hidden = !name;
+  userChip.textContent = name;
+  userChip.setAttribute('aria-label', `Signed in as ${name}. Change who is using this phone, or lock the app.`);
+}
+
+function unlockApp() {
+  appUnlocked = true;
+  gateOpenedFromChip = false;
+  document.body.classList.remove('locked');
+  updateUserChip();
+  if (!appStarted) {
+    appStarted = true;
+    render();
+    loadFinanceRows();
+  }
+}
+
+// Passcode accepted (or already accepted): ask who this is if the phone
+// doesn't know yet.
+function afterPasscode() {
+  if (rememberedUser()) {
+    unlockApp();
+  } else {
+    gateOpenedFromChip = false;
+    showGateStep('who');
+  }
+}
+
+function relockApp() {
+  if (!appUnlocked) return;
+  appUnlocked = false;
+  gateOpenedFromChip = false;
+  showGateStep('passcode', 'Please enter the team passcode again.');
+}
+
+async function checkSession() {
+  showGateStep('checking');
+  try {
+    const response = await fetch('/api/session');
+    const data = await response.json();
+    if (!data.configured) {
+      showGateStep('passcode', "The team passcode hasn't been set up on the server yet.");
+    } else if (data.authenticated) {
+      afterPasscode();
+    } else {
+      showGateStep('passcode');
+    }
+  } catch {
+    showGateStep('passcode', "Couldn't reach the server. Check your connection and try again.");
+  }
+}
+
+gatePasscodeForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const passcode = gatePasscodeInput.value.trim();
+  if (!passcode) return;
+
+  gateSubmit.disabled = true;
+  gateSubmit.textContent = 'Checking...';
+  try {
+    const response = await fetch('/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      afterPasscode();
+    } else if (response.status === 429 || response.status === 503) {
+      showGateStep('passcode', data.error);
+    } else {
+      showGateStep('passcode', "That passcode didn't work. Try again.");
+    }
+  } catch {
+    showGateStep('passcode', "Couldn't reach the server. Check your connection and try again.");
+  } finally {
+    gateSubmit.disabled = false;
+    gateSubmit.textContent = 'Unlock';
+  }
+});
+
+ASSIGNEES.forEach((name) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'gate-who-btn';
+  button.textContent = name;
+  button.addEventListener('click', () => {
+    rememberUser(name);
+    unlockApp();
+  });
+  gateWhoButtons.appendChild(button);
+});
+
+userChip.addEventListener('click', () => {
+  gateOpenedFromChip = true;
+  showGateStep('who');
+});
+
+gateCancelBtn.addEventListener('click', unlockApp);
+
+// Locking reloads the page too, so no customer details are left in memory.
+gateLockBtn.addEventListener('click', async () => {
+  try {
+    await fetch('/api/session', { method: 'DELETE' });
+  } finally {
+    location.reload();
+  }
+});
+
+checkSession();
